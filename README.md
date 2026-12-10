@@ -17,6 +17,13 @@ launchctl load ~/Library/LaunchAgents/com.chrisliu.graphd.plist   # or as an age
 
 State lives in `~/.graphd`: `graph.db`, `config.json`, `token`.
 
+Anything specific to one machine or employer stays in `config.json`, not in this repository:
+
+- `accounts`: which GitHub login reads which repos, for the daily PR outcome job:
+  `{"personalOwners": ["<owner>"], "personalAccount": "<login>", "workAccount": "<login>"}`.
+- `topologyExemptAgentTypes`: agent types exempt from the topology rule on this machine, on top
+  of the built-in read-only ones.
+
 ## CLI
 
 ```

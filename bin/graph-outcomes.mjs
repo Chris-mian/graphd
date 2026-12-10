@@ -2,6 +2,7 @@
 // Fetches what became of every PR graph-import linked to a session, until its outcome is final.
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { CONFIG_PATH, loadConfig } from "../src/config.mjs";
 import { openStore, nowIso } from "../src/db.mjs";
 import {
   MAX_FOLLOWUP_FILES,
@@ -13,11 +14,8 @@ import {
 } from "../src/outcomes.mjs";
 
 const GH_CANDIDATE_PATHS = ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"];
-const ACCOUNTS = {
-  personalOwners: ["Chris-mian", "romp-on"],
-  personalAccount: "Chris-mian",
-  workAccount: "chrisliu-suno",
-};
+// Account names are read from config.json on the machine; this repository holds none.
+const ACCOUNTS = loadConfig().accounts ?? {};
 const COMMITS_PER_PAGE = 100;
 const MAX_ERROR_CHARS = 500;
 const GH_TIMEOUT_MS = 60_000;
@@ -55,6 +53,7 @@ function ghAsOwner(repo, args) {
   try {
     return runGh(primary, args);
   } catch (primaryError) {
+    if (!fallback || fallback === primary) throw primaryError;
     try {
       return runGh(fallback, args);
     } catch {
@@ -131,6 +130,14 @@ function refreshOne(store, pullRequest, nowMs) {
       pullRequest.url,
     );
   return outcome.isFinal;
+}
+
+if (!ACCOUNTS.personalAccount && !ACCOUNTS.workAccount) {
+  process.stderr.write(
+    `graph-outcomes: no GitHub account configured. Add "accounts" to ${CONFIG_PATH}: ` +
+      `{"personalOwners": ["<owner>"], "personalAccount": "<login>", "workAccount": "<login>"}\n`,
+  );
+  process.exit(1);
 }
 
 const store = openStore();

@@ -14,10 +14,14 @@ const SQUASH_PR_NUMBER_PATTERN = /\(#(\d+)\)\s*$/;
 const STATE_MERGED = "MERGED";
 const STATE_CLOSED = "CLOSED";
 
-/** The account that can read a repo, by owner. Personal repos belong to the personal account. */
-export function accountForRepo(repo, { personalOwners, personalAccount, workAccount }) {
+/**
+ * The account that can read a repo, by owner. Personal repos belong to the personal account.
+ * When only one account is configured, every repo is read with it.
+ */
+export function accountForRepo(repo, { personalOwners = [], personalAccount = "", workAccount = "" }) {
   const owner = repo.split("/")[0];
-  return personalOwners.includes(owner) ? personalAccount : workAccount;
+  const byOwner = personalOwners.includes(owner) ? personalAccount : workAccount;
+  return byOwner || personalAccount || workAccount;
 }
 
 /** Whether a merged PR's follow-up window has closed, so its outcome can no longer change. */

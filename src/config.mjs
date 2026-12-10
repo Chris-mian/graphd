@@ -24,6 +24,11 @@ export const DEFAULT_CONFIG = {
       windowMinutes: 30,
     },
   },
+  // Which GitHub account reads which repos. The names live in config.json on the machine,
+  // never in this repository: { personalOwners: [...], personalAccount, workAccount }.
+  accounts: { personalOwners: [], personalAccount: "", workAccount: "" },
+  // Agent types exempt from the topology rule on this machine, on top of the built-in list.
+  topologyExemptAgentTypes: [],
 };
 
 export function ensureStateDir() {

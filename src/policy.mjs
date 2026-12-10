@@ -21,8 +21,13 @@ export const TOPOLOGY_EXEMPT_AGENT_TYPES = [
   "caveman:cavecrew-reviewer",
   "plan-pressure-tester",
   "impl-pressure-tester",
-  "tracker-consulter-perms-v2",
 ];
+
+/** The built-in exempt types plus the ones this machine's config.json adds. */
+export function exemptAgentTypes(config) {
+  const extra = Array.isArray(config?.topologyExemptAgentTypes) ? config.topologyExemptAgentTypes : [];
+  return [...TOPOLOGY_EXEMPT_AGENT_TYPES, ...extra.filter((type) => typeof type === "string")];
+}
 
 /** The one-liner that satisfies this rule, quoted for a shell and shared with the CLI usage text. */
 export const TOPOLOGY_COMMAND_EXAMPLE = `graph topology '${JSON.stringify({
@@ -56,7 +61,7 @@ const DENY_REASON_TEMPLATE = [
 /**
  * Evaluates the spawn against the single topology rule.
  * Workflow spawns are never denied: a workflow script is itself a declared topology.
- * Spawns of a TOPOLOGY_EXEMPT_AGENT_TYPES type are never denied and never counted.
+ * Spawns of an exempt type (built in, or added in config.json) are never denied and never counted.
  */
 export function evaluateSpawn(store, config, { runId, tool, agentType }) {
   const rule = config.rules?.[RULE_REQUIRE_TOPOLOGY];
@@ -67,7 +72,8 @@ export function evaluateSpawn(store, config, { runId, tool, agentType }) {
   if (tool !== AGENT_TOOL) {
     return { wouldDeny: false, rule: RULE_REQUIRE_TOPOLOGY, reason: null };
   }
-  if (agentType && TOPOLOGY_EXEMPT_AGENT_TYPES.includes(agentType)) {
+  const exemptTypes = exemptAgentTypes(config);
+  if (agentType && exemptTypes.includes(agentType)) {
     return { wouldDeny: false, rule: RULE_REQUIRE_TOPOLOGY, reason: null };
   }
 
@@ -76,7 +82,7 @@ export function evaluateSpawn(store, config, { runId, tool, agentType }) {
     store,
     runId,
     windowMinutes,
-    TOPOLOGY_EXEMPT_AGENT_TYPES,
+    exemptTypes,
   );
   if (agentCount < rule.threshold) {
     return { wouldDeny: false, rule: RULE_REQUIRE_TOPOLOGY, reason: null };

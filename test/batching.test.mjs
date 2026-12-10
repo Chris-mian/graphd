@@ -78,10 +78,10 @@ test("Bash is not a read, since a command line can write", () => {
 
 test("an MCP tool is a read when its own name says get, list, search, query, fetch or read", () => {
   assert.equal(MCP_READ_PATTERN.test("datadog_query_metric"), true);
-  assert.equal(isReadTool("mcp__plugin_suno_linear__get_issue"), true);
+  assert.equal(isReadTool("mcp__plugin_acme_linear__get_issue"), true);
   assert.equal(isReadTool("mcp__claude_ai_Notion__notion-search"), true);
-  assert.equal(isReadTool("mcp__plugin_suno_suno-toolshed__read_page"), true);
-  assert.equal(isReadTool("mcp__plugin_suno_linear__save_issue"), false);
+  assert.equal(isReadTool("mcp__plugin_acme_acme-tools__read_page"), true);
+  assert.equal(isReadTool("mcp__plugin_acme_linear__save_issue"), false);
   // The server's name does not make its tools reads.
   assert.equal(isReadTool("mcp__claude_ai_CourtListener__authenticate"), false);
   assert.equal(isReadTool("getSomething"), false);
@@ -89,7 +89,7 @@ test("an MCP tool is a read when its own name says get, list, search, query, fet
   assert.equal(isReadTool("mcp__claude_ai_Hex__create_thread"), false);
   assert.equal(isReadTool("mcp__slack__post_thread_reply"), false);
   assert.equal(isReadTool("mcp__visualize__show_widget"), false);
-  assert.equal(isReadTool("mcp__plugin_suno_statsig__Get_Gate_Details_by_ID"), true);
+  assert.equal(isReadTool("mcp__plugin_acme_flags__Get_Gate_Details_by_ID"), true);
 });
 
 function writeTranscript(projectDir, entries) {
@@ -119,7 +119,7 @@ test("an import fills the session's batching columns, and a shorter re-read neve
   const full = [
     ...message("m1", ["Read", "Grep"]),
     ...message("m2", ["Read"]),
-    ...message("m3", ["mcp__plugin_suno_linear__get_issue"]),
+    ...message("m3", ["mcp__plugin_acme_linear__get_issue"]),
     ...message("m4", ["Glob"]),
     ...message("m5", ["Bash"]),
   ];

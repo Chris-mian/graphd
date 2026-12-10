@@ -20,7 +20,7 @@ function mergedView(overrides = {}) {
     mergedAt: MERGED_AT,
     closedAt: MERGED_AT,
     baseRefName: "main",
-    author: { login: "chrisliu-suno" },
+    author: { login: "me-at-work" },
     files: [{ path: "a.py" }, { path: "b.py" }],
     commits: [
       { oid: "own1", authoredDate: "2026-09-30T09:00:00Z" },
@@ -100,9 +100,16 @@ test("a PR closed without merging is final at once", () => {
 });
 
 test("a repo is read with its owner's account", () => {
-  const accounts = { personalOwners: ["Chris-mian", "romp-on"], personalAccount: "Chris-mian", workAccount: "chrisliu-suno" };
-  assert.equal(accountForRepo("romp-on/romp", accounts), "Chris-mian");
-  assert.equal(accountForRepo("suno-ai/glockenspiel", accounts), "chrisliu-suno");
+  const accounts = { personalOwners: ["me", "my-org"], personalAccount: "me", workAccount: "me-at-work" };
+  assert.equal(accountForRepo("my-org/tool", accounts), "me");
+  assert.equal(accountForRepo("example-org/widgets", accounts), "me-at-work");
+});
+
+test("with one account configured, every repo is read with it", () => {
+  const onlyPersonal = { personalOwners: [], personalAccount: "me", workAccount: "" };
+  assert.equal(accountForRepo("example-org/widgets", onlyPersonal), "me");
+  const onlyWork = { personalOwners: ["me"], personalAccount: "", workAccount: "me-at-work" };
+  assert.equal(accountForRepo("me/tool", onlyWork), "me-at-work");
 });
 
 function seedWorkflow(store, { id, sessionId, label = "implement-verify", mode, startedAt, resultText }) {

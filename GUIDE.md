@@ -163,7 +163,7 @@ false all-clear. Both fixed, with seven regression tests. That is the system pay
 a verifier fleet caught a defect in the very code written to make its measurements honest.
 
 **The repeated correction.** Among your 14: *"how could i have known you didnt know that. that's
-been discussed multiple times in the past other sessions and we have docs/permissionsv2."* That's
+been discussed multiple times in the past other sessions and we have docs on it."* That's
 the exact cost the learning loop exists to stop — a fact re-established from scratch every session.
 
 **Self-corrections cluster tightly.** 64 of them, and three keep recurring: acting on stale state

@@ -11,8 +11,8 @@ const IMPORTER_PATH = join(import.meta.dirname, "..", "bin", "graph-import.mjs")
 const SESSION_ID = "33333333-1111-2222-3333-444444444444";
 // Sorts before SESSION_ID, so the copy cannot win by being read first.
 const COPY_SESSION_ID = "00000000-1111-2222-3333-444444444444";
-const PR_URL = "https://github.com/suno-ai/glockenspiel/pull/123";
-const SECOND_PR_URL = "https://github.com/suno-ai/glockenspiel/pull/124";
+const PR_URL = "https://github.com/example-org/widgets/pull/123";
+const SECOND_PR_URL = "https://github.com/example-org/widgets/pull/124";
 const MINUTE_MS = 60_000;
 const START_MS = Date.parse("2026-11-01T10:00:00.000Z");
 
@@ -57,7 +57,7 @@ test("a PR URL is read from stdout, or from the result block when there is no to
     assert.equal(opened.length, 1);
     assert.deepEqual(
       { url: opened[0].url, repo: opened[0].repo, number: opened[0].number, openedAt: opened[0].openedAt },
-      { url: PR_URL, repo: "suno-ai/glockenspiel", number: 123, openedAt: at(0) },
+      { url: PR_URL, repo: "example-org/widgets", number: 123, openedAt: at(0) },
     );
   }
 });
@@ -76,7 +76,7 @@ test("a gh pr create refused because the PR exists opens nothing", () => {
 });
 
 test("a chained command that prints other PRs first links the PR it created", () => {
-  const text = "https://github.com/suno-ai/glockenspiel/pull/1\nhttps://github.com/suno-ai/glockenspiel/pull/2\n" + PR_URL;
+  const text = "https://github.com/example-org/widgets/pull/1\nhttps://github.com/example-org/widgets/pull/2\n" + PR_URL;
   const opened = pullRequestsIn([prCreateCall({ id: "f", minute: 0 }), toolResult({ id: "f", minute: 1, text })]);
   assert.equal(opened[0].number, 123);
 });

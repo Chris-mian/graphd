@@ -271,7 +271,7 @@ test("each theme is pinned by a quote taken from the record", () => {
 
 test("a machine-injected turn is not a reason", () => {
   assert.equal(followupReason("Set model to claude-opus-4-8</local-command-stdout>"), null);
-  assert.equal(followupReason("<bash-input>aws sso login --profile=suno</bash-input>"), null);
+  assert.equal(followupReason("<bash-input>aws sso login --profile=work</bash-input>"), null);
   assert.equal(followupReason("retry <!-- romp-injected -->"), null);
   assert.equal(
     followupReason('Another Claude session sent a message: <teammate-message teammate_id="x">'),
@@ -283,7 +283,7 @@ test("a stop that hands over a different task is its own theme", () => {
   const store = freshStore();
   const quotes = [
     "retry from failed tasks",
-    "https://github.com/suno-ai/glockenspiel/pull/43812 fix this",
+    "https://github.com/example-org/widgets/pull/43812 fix this",
     "Resolve merge conflicts on three PRs. Do not merge them.",
   ];
   quotes.forEach((quote, index) =>

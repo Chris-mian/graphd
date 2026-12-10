@@ -6,6 +6,7 @@ import { join } from "node:path";
 import {
   RULE_REQUIRE_TOPOLOGY,
   TOPOLOGY_EXEMPT_AGENT_TYPES,
+  exemptAgentTypes,
   decideSpawn,
   evaluateSpawn,
 } from "../src/policy.mjs";
@@ -199,6 +200,16 @@ test("agents a Workflow ran do not count toward the gate", () => {
     evaluateSpawn(store, ENFORCING_CONFIG, { runId: RUN_ID, tool: "Agent" }).wouldDeny,
     false,
   );
+});
+
+test("config.json can exempt more agent types on this machine", () => {
+  const store = freshStore();
+  spawnAgents(store, THRESHOLD + 3);
+  const request = { runId: RUN_ID, tool: "Agent", agentType: "local-reader" };
+  assert.equal(evaluateSpawn(store, ENFORCING_CONFIG, request).wouldDeny, true);
+  const config = { ...ENFORCING_CONFIG, topologyExemptAgentTypes: ["local-reader"] };
+  assert.equal(evaluateSpawn(store, config, request).wouldDeny, false);
+  assert.deepEqual(exemptAgentTypes({ topologyExemptAgentTypes: "not-a-list" }), TOPOLOGY_EXEMPT_AGENT_TYPES);
 });
 
 test("an exempt agent type is never denied, even past the threshold", () => {
