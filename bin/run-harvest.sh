@@ -6,7 +6,8 @@
 # human action in the Decisions panel.
 set -uo pipefail
 
-readonly REPO_DIR="/Users/chrisliu/romp/graph-mechanism"
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly REPO_DIR
 readonly IMPORT_WINDOW_DAYS=8
 readonly HARVEST_TIMEOUT_SECONDS=1800
 

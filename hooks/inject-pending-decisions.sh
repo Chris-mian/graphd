@@ -37,14 +37,28 @@ if [[ -f "$PROPOSALS_PATH" ]]; then
   fi
 fi
 
+# Modification time in epoch seconds: GNU stat first, because on Linux `stat -f` means
+# file-system status and prints text that would break the arithmetic below.
+mtime_seconds() {
+  local value
+  value="$(stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null)"
+  [[ "$value" =~ ^[0-9]+$ ]] && echo "$value" || echo 0
+}
+
+if command -v launchctl >/dev/null 2>&1; then
+  readonly SCHEDULER_HINT="launchctl list | grep -iE 'graphd|spine|nightshift'"
+else
+  readonly SCHEDULER_HINT="systemctl --user list-timers | grep -iE 'graphd|spine|nightshift'"
+fi
+
 # A job that stops running is silent, which reads exactly like a job with nothing to report.
 check_job_is_current() {
   local log_path="$1" label="$2" stale_seconds="$3" age
   [[ -f "$log_path" ]] || {
-    notes+=("$label has never written a log — check \`launchctl list | grep -iE 'graphd|spine|nightshift'\`.")
+    notes+=("$label has never written a log — check \`$SCHEDULER_HINT\`.")
     return
   }
-  age=$(( $(date +%s) - $(stat -f %m "$log_path") ))
+  age=$(( $(date +%s) - $(mtime_seconds "$log_path") ))
   ((age > stale_seconds)) &&
     notes+=("$label last ran $((age / 86400))d ago — its schedule may have stopped.")
 }

@@ -53,6 +53,23 @@ current_local_hour() {
   echo $((10#$(date '+%H')))
 }
 
+# Modification time in epoch seconds: GNU stat first, because on Linux `stat -f` means
+# file-system status and prints text that would break the arithmetic.
+mtime_seconds() {
+  local value
+  value="$(stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null)"
+  [[ "$value" =~ ^[0-9]+$ ]] && echo "$value" || echo 0
+}
+
+# Content checksum: md5 on macOS, md5sum on Linux.
+file_checksum() {
+  if command -v md5 >/dev/null 2>&1; then
+    md5 -q "$1"
+  else
+    md5sum "$1" | cut -d' ' -f1
+  fi
+}
+
 has_todo() {
   grep -qE "$TODO_PATTERN" "$TASKS_PATH" 2>/dev/null
 }
@@ -89,7 +106,7 @@ readonly LATEST_ITERATION_HOUR=$((LATEST_START_HOUR + ITERATION_HOURS_AFTER_STAR
 
 now_seconds="$(date +%s)"
 if [[ -f "$STAMP_PATH" ]]; then
-  seconds_since_last=$((now_seconds - $(stat -f %m "$STAMP_PATH")))
+  seconds_since_last=$((now_seconds - $(mtime_seconds "$STAMP_PATH")))
   if ((seconds_since_last < MIN_SECONDS_BETWEEN_SHIFTS)); then
     log "skip: last shift $((seconds_since_last / SECONDS_PER_HOUR))h ago"
     exit 0
@@ -130,7 +147,10 @@ touch "$STAMP_PATH"
 log "shift starting with ${claude_bin} ($("$claude_bin" --version 2>/dev/null || echo 'version unknown'))"
 
 # Idle sleep would suspend the shift mid-task; hold it off only for as long as this script lives.
-caffeinate -i -w "$$" &
+# Linux servers do not idle-sleep, and have no caffeinate.
+if command -v caffeinate >/dev/null 2>&1; then
+  caffeinate -i -w "$$" &
+fi
 
 cd "$NIGHTSHIFT_DIR" || exit 0
 iterations_run=0
@@ -142,7 +162,7 @@ for ((iteration = 1; iteration <= MAX_ITERATIONS; iteration++)); do
     break
   fi
 
-  tasks_before="$(md5 -q "$TASKS_PATH")"
+  tasks_before="$(file_checksum "$TASKS_PATH")"
   iteration_output="$(mktemp -t nightshift-iteration)"
   log "iteration ${iteration} starting"
   run_with_timeout "$ITERATION_TIMEOUT_SECONDS" \
@@ -170,7 +190,7 @@ for ((iteration = 1; iteration <= MAX_ITERATIONS; iteration++)); do
   rm -f "$iteration_output"
   # An iteration always flips its task's status. An unchanged file means it neither finished nor
   # blocked anything, and running again would pick the same task.
-  if [[ "$(md5 -q "$TASKS_PATH")" == "$tasks_before" ]]; then
+  if [[ "$(file_checksum "$TASKS_PATH")" == "$tasks_before" ]]; then
     log "iteration ${iteration} left TASKS.md unchanged, ending shift"
     break
   fi
