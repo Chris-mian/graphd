@@ -1,6 +1,9 @@
 const INTERRUPT_MARKER = "[Request interrupted by user";
 const ROMP_PROMPT_PATTERN = /<prompt\s+[0-9a-f]+>([\s\S]*?)<\/prompt\s+[0-9a-f]+>/i;
 const WRAPPER_BLOCK_PATTERN = /<(open-goals|system-reminder|command-name|local-command)[\s\S]*?>/gi;
+
+/** Text the human pasted in, not typed. A long paste would otherwise push a short reply past the challenge length. */
+const PASTED_CONTENT_PATTERN = /<pasted_content\b[^>]*>[\s\S]*?<\/pasted_content\b[^>]*>/gi;
 const QUOTE_LENGTH = 220;
 const SENTENCE_BOUNDARY_PATTERN = /(?<=[.!?])\s+/g;
 
@@ -58,8 +61,10 @@ const CORRECTION_PATTERNS = [
 ];
 
 /**
- * A reply challenging the agent's output: a question at its choice, or disagreement opening a line.
- * Counts anywhere in a short turn only; in a long brief the same words are asking, not objecting.
+ * A reply challenging the agent's output: a question at its choice, disagreement, a scope or
+ * detail pushback, or a request to explain a term the agent used.
+ * Counts anywhere in a short turn, or at the opening of a longer one; deep in a long brief the
+ * same words are asking, not objecting.
  */
 const CHALLENGE_PATTERNS = [
   /\bwhy (?:is|are|was|were) (?:it|this|that|they|these|those) (?:called|named)\b/i,
@@ -67,14 +72,29 @@ const CHALLENGE_PATTERNS = [
   /\bwhat do you mean\b/i,
   /^(?:\d+[.)]\s*)?i (?:do ?n['’]?t|do not) (?:really |fully )?agree\b/im,
   /^(?:\d+[.)]\s*)?that['’]?s not\b/im,
-  /\bwhy (?:is|would|does) (?:this|that|it) (?:an? )?(?:bug|problem|issue|needed|necessary|required|still here|need)\b/i,
+  /\bwhy (?:is|would|does) (?:this|that|it) (?:an? )?(?:bug|problem|issue|still here|need)\b/i,
   /\bstill too\b/i,
   /\bstill not (?:fully |quite )?(?:right|fixed|correct|matching|clear|what|working)\b/i,
   /\btoo (?:long|detailed|verbose)\b/i,
   /\bnot enough (?:high[- ]level|detail|context|structure|explanation)\b/i,
   /\bno (?:meaning|point) (?:to|in)\b/i,
+  /\btoo much details?\b/i,
+  /\bnot (?:in[- ])?scope\b/i,
+  /\bnot our (?:stuff|problem)\b/i,
+  /\bi (?:do ?n['’]?t|do not) think (?:you|we) need\b/i,
+  /\bwhat (?:do|does) (?!you\b)(?!(?:this |that |the )?(?:error|exception|exit code|status code|warning)\b)[^.!?\n]{1,40}? mean\b/i,
+  /\bnot clear to me (?:what|why|how|whether|that|if)\b/i,
+  /\b(?:would ?n['’]?t|would not) call (?:it|this|that)\b/i,
+  /\bnot an? (?:leak|bug|hole)\b/i,
+  /(?<!\bif\s)\bno (?!(?:other |more |further )?(?:changes?|action|edits?|work)\b)(?:[\w-]+ ){1,2}needed\b/i,
+  /\b(?:is not|isn['’]?t) that important\b/i,
+  /\byou can skip\b/i,
+  /\bare you sure\b/i,
+  /\byou (?:yourself )?(?:said|suggested)\b/i,
+  /\bnot even\b[^.!?\n]*\?/i,
 ];
 const CHALLENGE_TURN_LENGTH = 400;
+const CHALLENGE_OPENING_WINDOW = 160;
 
 /** Phrases where the agent is retracting or repairing its own earlier claim. */
 const SELF_CORRECTION_PATTERNS = [
@@ -188,7 +208,7 @@ export function humanText(rawContent) {
   if (!raw) return "";
   const wrapped = ROMP_PROMPT_PATTERN.exec(raw);
   const inner = wrapped ? wrapped[1] : raw;
-  return replyBody(inner.replace(WRAPPER_BLOCK_PATTERN, "").trim());
+  return replyBody(inner.replace(WRAPPER_BLOCK_PATTERN, "").replace(PASTED_CONTENT_PATTERN, "").trim());
 }
 
 function matchesAny(patterns, text) {
@@ -211,7 +231,10 @@ export function classifyHumanTurn(rawContent) {
   if (text.startsWith(">")) return null;
   const isCorrection =
     matchesAny(CORRECTION_PATTERNS, text.slice(0, OPENING_WINDOW)) ||
-    (text.length <= CHALLENGE_TURN_LENGTH && matchesAny(CHALLENGE_PATTERNS, text));
+    matchesAny(
+      CHALLENGE_PATTERNS,
+      text.length <= CHALLENGE_TURN_LENGTH ? text : text.slice(0, CHALLENGE_OPENING_WINDOW),
+    );
   return isCorrection ? INTERVENTION_KINDS.CORRECTION : null;
 }
 

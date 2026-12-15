@@ -207,3 +207,74 @@ test("an announced correction to the agent's own earlier answer is a self-correc
   assert.equal(classifyAssistantText("Thanks for the correction to my plan; I updated step 3."), null);
   assert.equal(classifyAssistantText("Chris's correction to the schema: owner_id is nullable."), null);
 });
+
+test("scope, detail and clarify pushback from the 11-16 harvest is a correction", () => {
+  for (const turn of [
+    "Keep any existing bypass for admins. also the plan is written with too much details. i have no context on the rendering code. for some warnings and who does what/open questions section, i do not really understand what does cache tier mean, if the queue wiring is done, and why the open questions matters",
+    "4821 is on report exports. that is something on the to-do list but totally not in-scope for this session",
+    "I don't think you need that at all. The retention job is not our stuff to worry about. And also you should be able to find the queue policy in the queue definition for the infra package. If you can't find it, treat us using the provider default.",
+    "[Image #5] what does these Rx mean? rate limiting is already behind the middleware right? are you saying at some routes it is called separatlty without it?",
+    "list of user IDs: we already have a way to do this, the account tags. anyone with a tag gets exports off by default on all their projects, past and future, shared or not, with no backfill \n\nno backfill? what does it mean?",
+    "then i think it's fine it's not a leak",
+    "no feature flag needed. no partner content now",
+    "are you sure this is the whole PR? i dont see test cases or code changes where this is default off for them. where can i see relevant code",
+    "https://tracker.example.com/issue/PROJ-123/export-toggle-is-missing-for-older-items\nhttps://chat.example.com/archives/C0000000/p1700000000000000 \nwe have default values right? why are we seeing this issue? you said it's only gonna be for a few unfound records.",
+    "you yourself suggested 30days. how long does 30 days take? does it impact prod traffic",
+    "not even mobile or web calls it?",
+  ]) {
+    assert.equal(classifyHumanTurn(turn), CORRECTION, turn);
+  }
+});
+
+test("a pushback opening a turn too long for the anywhere check is a correction", () => {
+  const turn =
+    "design your API carefully. The editor is not launched yet. The feature gate is not that important. " +
+    "You can skip the static flag, that's not a big issue. But design your API schema carefully. Um although " +
+    "now we only require those three attributes, but likely in the future there will be other attributes " +
+    "that's required as well. That's a potential. Um I want to keep it more expendable or maybe it's better " +
+    "to keep individuals. I'm not sure about that part. And which options do I have and what are the trade offs?";
+  assert.ok(turn.length > 400);
+  assert.equal(classifyHumanTurn(turn), CORRECTION);
+});
+
+test("pasted content does not count toward the turn or hide the reply typed under it", () => {
+  const paste = (text) => `<pasted_content id="d398">\n\n${text}\n</pasted_content id="d398">\n\n`;
+  const turn =
+    paste(
+      "Sneaking files into editor exports through plugin settings. The export check only looks\n" +
+        "at files on the canvas. The export worker also pulls in files referenced inside plugin\n" +
+        "settings. So any file, including private or blocked ones, can end up in an export you then\n" +
+        "download. Fix exists in PR #1234, still unmerged.",
+    ) +
+    " not clear to me what thru plugin exports means. 2. \n\n" +
+    paste(
+      "Editor export skips the download credit. Export any public item in the editor, and the\n" +
+        "output counts as your own editor export. Your own editor exports download free. So exporting\n" +
+        "is a free way around the download unlock.",
+    ) +
+    " i would not call it a hole and instead i would write it down as something for product to confirm.";
+  assert.ok(turn.length > 400);
+  assert.equal(classifyHumanTurn(turn), CORRECTION);
+  assert.equal(classifyHumanTurn(paste("Stop the deploy. That's wrong. Why did you do this?")), null);
+});
+
+test("asking why a file exists is a question, not a redirect", () => {
+  assert.equal(
+    classifyHumanTurn(
+      "server/app/media/migrations/0046_creator_label_partner_program.py why is this needed,",
+    ),
+    null,
+  );
+});
+
+test("the new pushback phrases do not fire on plans, approvals or third-party confusion", () => {
+  for (const turn of [
+    "looks good, no changes needed. merge it",
+    "technically if no human involvement needed it should be resolved by agents",
+    "what does this error mean? here is the log from the runner",
+    "This was not clear to me in the slack conversations on their launch date, so it makes sense to ask.",
+    "is this in scope for the next milestone or the one after?",
+  ]) {
+    assert.equal(classifyHumanTurn(turn), null, turn);
+  }
+});
