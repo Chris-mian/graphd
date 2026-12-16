@@ -86,7 +86,8 @@ if [ "$hook_event" = "PostToolUse" ]; then
         durationMs:    .tool_response.totalDurationMs,
         isAsync:       (.tool_response.isAsync // false),
         outputFile:    .tool_response.outputFile,
-        taskId:        ((.tool_response.outputFile // "") | split("/") | last | split(".") | first),
+        taskId:        (.tool_response.outputFile | if type == "string" and . != ""
+                        then (split("/") | last | split(".") | first) else null end),
         resultText:    ((.tool_response.content // null) | if . == null then null
                         else (if type == "array" then (map(.text // "") | join("\n")) else tostring end)
                              | .[0:$maxResultChars] end)

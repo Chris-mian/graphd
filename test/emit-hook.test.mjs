@@ -49,3 +49,28 @@ test("the hook turns a denied policy check into a deny decision", async () => {
   assert.equal(decision.permissionDecision, "deny");
   assert.equal(decision.permissionDecisionReason, "graphd: topology required");
 });
+
+test("an agent result without an output file still posts its node_end", async () => {
+  const daemon = await startFakeDaemon({});
+  const stateDir = mkdtempSync(join(tmpdir(), "graphd-emit-hook-"));
+  writeFileSync(join(stateDir, "token"), "test-token");
+  const payload = {
+    hook_event_name: "PostToolUse",
+    tool_name: "Agent",
+    session_id: "session-1",
+    cwd: stateDir,
+    tool_input: { subagent_type: "Explore", prompt: "find the callers" },
+    tool_response: { status: "completed", content: [{ type: "text", text: "done" }] },
+  };
+  const result = await runCommand("bash", [HOOK_PATH], {
+    env: { ...process.env, GRAPHD_URL: daemon.url, GRAPHD_STATE_DIR: stateDir },
+    stdin: JSON.stringify(payload),
+  });
+  await daemon.close();
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stderr, /jq: error/);
+  const end = daemon.requests.find((request) => request.body?.kind === "node_end");
+  assert.ok(end, "the hook never posted a node_end event");
+  assert.equal(end.body.result.taskId, null);
+  assert.equal(end.body.result.resultText, "done");
+});
