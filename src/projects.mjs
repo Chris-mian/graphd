@@ -12,12 +12,20 @@ export const PICKS_DB_PATH =
 const UNKNOWN_SESSION_ID = "unknown";
 const AMBIGUOUS_CONFIDENCE = 0;
 
+/**
+ * Rows spine writes for documents a model chose for a task. They say what a document was for,
+ * not which project the session was for, so they never attribute spend.
+ */
+const DOCUMENT_PICK_REASONS = ["model_pick", "model_none", "model_unavailable"];
+
 const PICKS_SQL = `
   SELECT session_id AS sessionId,
          project_slug AS projectSlug,
          MAX(confidence) AS confidence
     FROM picks
    WHERE session_id != ?
+     AND project_slug != ''
+     AND reason NOT IN (${DOCUMENT_PICK_REASONS.map(() => "?").join(", ")})
    GROUP BY session_id, project_slug`;
 
 /** Runs a read against spine's picks database; `fallback` when spine is absent or unreadable. */
@@ -47,7 +55,7 @@ function readPicks(picksPath, fallback, read) {
 export function readSessionProjects(picksPath = PICKS_DB_PATH) {
   return readPicks(picksPath, new Map(), (picks) => {
     const bySession = new Map();
-    for (const row of picks.prepare(PICKS_SQL).all(UNKNOWN_SESSION_ID)) {
+    for (const row of picks.prepare(PICKS_SQL).all(UNKNOWN_SESSION_ID, ...DOCUMENT_PICK_REASONS)) {
       const attachment = bySession.get(row.sessionId) ?? {
         slugs: [],
         resolvedSlugs: [],

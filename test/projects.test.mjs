@@ -37,9 +37,11 @@ function picksFile(rows) {
   const insert = picks.prepare(
     `INSERT INTO picks (session_id, project_slug, recorded_at, chosen_doc_ids, dropped_doc_ids,
       total_lines, reason, confidence, has_dropped_every_time, has_in_area_match)
-     VALUES (?, ?, '2026-09-24T11:00:00Z', '', '', 0, '', ?, 0, 0)`,
+     VALUES (?, ?, '2026-09-24T11:00:00Z', '', '', 0, ?, ?, 0, 0)`,
   );
-  for (const [sessionId, slug, confidence] of rows) insert.run(sessionId, slug, confidence ?? 1.0);
+  for (const [sessionId, slug, confidence, reason] of rows) {
+    insert.run(sessionId, slug, reason ?? "", confidence ?? 1.0);
+  }
   picks.close();
   return path;
 }
@@ -133,4 +135,20 @@ test("a spawn recorded by both the hook and the backfill counts once", () => {
     .run();
   const spend = spendByProject(store, picksFile([["s1", "alpha"]]));
   assert.equal(spend.projects[0].nodeCount, 1);
+});
+
+test("documents a model chose for a task never attribute the session's spend", () => {
+  const store = graphStore();
+  addRunWithNode(store, { runId: "r1", sessionId: "s1", tokens: 1000 });
+  const spend = spendByProject(
+    store,
+    picksFile([
+      ["s1", "alpha", 1.0, "attached_project"],
+      ["s1", "beta", 1.0, "model_pick"],
+      ["s1", "", 1.0, "model_none"],
+    ]),
+  );
+  assert.deepEqual(spend.projects, [
+    { slug: "alpha", nodeCount: 1, tokens: 1000, sessionCount: 1 },
+  ]);
 });
